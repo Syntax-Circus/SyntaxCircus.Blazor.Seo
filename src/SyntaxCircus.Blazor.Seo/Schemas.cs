@@ -20,10 +20,17 @@ public sealed record OrganizationSchema(
     string Logo,
     IReadOnlyList<string>? SameAs = null,
     PersonReference? Founder = null,
-    string Description = "",
+    string? Description = null,
     IReadOnlyList<OrganizationReference>? SubOrganization = null,
     OrganizationReference? ParentOrganization = null)
-    : SchemaBase(Type: "Organization");
+    : SchemaBase(Type: "Organization")
+{
+    /// <summary>schema.org <c>description</c>. Blank values are stored as null and omitted from the JSON.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Description { get; init => field = NullIfBlank(value); } = NullIfBlank(Description);
+
+    private static string? NullIfBlank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
+}
 
 public sealed record PersonReference(
     [property: JsonPropertyName("@type")] string Type,
@@ -87,6 +94,19 @@ public sealed record BreadcrumbItem(
     int Position,
     string Name,
     string Item)
+{
+    [JsonPropertyName("@type")]
+    public string Type => "ListItem";
+}
+
+public sealed record ItemListSchema(
+    IReadOnlyList<ItemListEntry> ItemListElement)
+    : SchemaBase(Type: "ItemList");
+
+public sealed record ItemListEntry(
+    int Position,
+    string Name,
+    string Url)
 {
     [JsonPropertyName("@type")]
     public string Type => "ListItem";

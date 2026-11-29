@@ -6,7 +6,10 @@
 
 <HeadContent>
     <meta name="description" content="@EffectiveDescription" />
-    <link rel="canonical" href="@CanonicalUrl" />
+    @if (!OmitCanonical)
+    {
+        <link rel="canonical" href="@CanonicalUrl" />
+    }
     @if (NoIndex)
     {
         <meta name="robots" content="noindex, nofollow" />
@@ -21,7 +24,10 @@
     <meta property="og:locale" content="@Options.DefaultLocale" />
     <meta property="og:title" content="@EffectiveTitle" />
     <meta property="og:description" content="@EffectiveDescription" />
-    <meta property="og:url" content="@CanonicalUrl" />
+    @if (!OmitCanonical)
+    {
+        <meta property="og:url" content="@CanonicalUrl" />
+    }
     <meta property="og:image" content="@AbsoluteImage" />
     <meta property="og:image:alt" content="@(ImageAlt ?? EffectiveTitle)" />
 
@@ -55,6 +61,12 @@
     [Parameter] public IReadOnlyList<object>? StructuredData { get; set; }
     [Parameter] public string OgType { get; set; } = "website";
     [Parameter] public bool NoIndex { get; set; }
+
+    /// <summary>
+    /// Omits <c>&lt;link rel="canonical"&gt;</c> and <c>og:url</c>, for pages that have no canonical address
+    /// (for example not-found or error pages). Independent of <see cref="NoIndex"/>. Default <c>false</c>.
+    /// </summary>
+    [Parameter] public bool OmitCanonical { get; set; }
 
     /// <summary>
     /// Extra head tags (for example <c>article:published_time</c> metas) rendered inside SeoHead's single

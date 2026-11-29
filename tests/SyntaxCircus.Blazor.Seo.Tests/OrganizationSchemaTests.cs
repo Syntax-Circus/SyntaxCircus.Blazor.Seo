@@ -4,6 +4,8 @@ namespace SyntaxCircus.Blazor.Seo.Tests;
 
 public class OrganizationSchemaTests
 {
+    private static readonly JsonSerializerOptions WebOptions = new(JsonSerializerDefaults.Web);
+
     [Fact]
     public void SubOrganization_SerializesAsArrayOfOrganizationReferences()
     {
@@ -69,5 +71,47 @@ public class OrganizationSchemaTests
         doc.RootElement.GetProperty("sameAs")[0].GetString().ShouldBe("s");
         doc.RootElement.GetProperty("founder").GetProperty("name").GetString().ShouldBe("P");
         doc.RootElement.GetProperty("description").GetString().ShouldBe("D");
+    }
+
+    [Fact]
+    public void Description_NotSupplied_IsNullAndOmitted()
+    {
+        var schema = new OrganizationSchema("N", "U", "L");
+
+        schema.Description.ShouldBeNull();
+        using var doc = JsonDocument.Parse(JsonLdSerializer.Serialize(schema));
+        doc.RootElement.TryGetProperty("description", out _).ShouldBeFalse();
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData(" \t\r\n")]
+    public void Description_Blank_IsOmitted(string? description)
+    {
+        var schema = new OrganizationSchema("N", "U", "L", Description: description);
+
+        schema.Description.ShouldBeNull();
+        using var doc = JsonDocument.Parse(JsonLdSerializer.Serialize(schema));
+        doc.RootElement.TryGetProperty("description", out _).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void Description_BlankViaWithExpression_IsOmitted()
+    {
+        var schema = new OrganizationSchema("N", "U", "L", Description: "D") with { Description = " " };
+
+        schema.Description.ShouldBeNull();
+        using var doc = JsonDocument.Parse(JsonLdSerializer.Serialize(schema));
+        doc.RootElement.TryGetProperty("description", out _).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void Description_Null_IsOmittedByPlainSystemTextJson()
+    {
+        var json = JsonSerializer.Serialize(new OrganizationSchema("N", "U", "L"), WebOptions);
+
+        json.ShouldNotContain("\"description\"");
     }
 }

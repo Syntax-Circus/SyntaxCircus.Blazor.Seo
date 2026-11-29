@@ -81,7 +81,25 @@ new OrganizationSchema("Core Musica", "https://www.coremusica.com", "https://www
 
 Use `SameAs` only for profiles of the same entity (GitHub, LinkedIn), never for a related organisation.
 
-`SeoHead` sets the document title and fills in description, canonical link, robots directives, and Open Graph/Twitter tags from `SeoOptions` plus whatever you override per-page. Its optional `StructuredData` parameter renders each supplied object as a JSON-LD block in the document head. `JsonLd` remains available when you prefer to place a single schema directly; both accept typed records from `Schemas.cs` (`OrganizationSchema`, `WebSiteSchema`, `PersonSchema`, `CreativeWorkSchema`, `SoftwareApplicationSchema`, `BookSchema`, `BreadcrumbListSchema`, `FaqPageSchema`) or your own POCO. JSON-LD values are escaped so they cannot close the script element (`<`, `>`, `&`, U+2028 and U+2029 become `\uXXXX` escapes, and the JSON still parses back to the original text). If you emit JSON-LD yourself, use `JsonLdSerializer.Serialize(object)` to get the same safe output.
+`SeoHead` sets the document title and fills in description, canonical link, robots directives, and Open Graph/Twitter tags from `SeoOptions` plus whatever you override per-page. Its optional `StructuredData` parameter renders each supplied object as a JSON-LD block in the document head. `JsonLd` remains available when you prefer to place a single schema directly; both accept typed records from `Schemas.cs` (`OrganizationSchema`, `WebSiteSchema`, `PersonSchema`, `CreativeWorkSchema`, `SoftwareApplicationSchema`, `BookSchema`, `BreadcrumbListSchema`, `ItemListSchema`, `FaqPageSchema`) or your own POCO. JSON-LD values are escaped so they cannot close the script element (`<`, `>`, `&`, U+2028 and U+2029 become `\uXXXX` escapes, and the JSON still parses back to the original text). If you emit JSON-LD yourself, use `JsonLdSerializer.Serialize(object)` to get the same safe output.
+
+`OrganizationSchema.Description` is optional; `null`, empty and whitespace-only values are left out of the JSON-LD.
+
+For a list page (a catalogue or an index of posts), describe the entries in display order with `ItemListSchema`:
+
+```csharp
+new ItemListSchema(
+[
+    new ItemListEntry(1, "First post", "https://acme.example/blog/first"),
+    new ItemListEntry(2, "Second post", "https://acme.example/blog/second"),
+]);
+```
+
+For pages with no canonical address, such as a not-found or error page, set `OmitCanonical` to leave out both `<link rel="canonical">` and `og:url`. It does not change the robots directive, so set `NoIndex` as well if the page should not be indexed:
+
+```razor
+<SeoHead Title="Page not found" NoIndex="true" OmitCanonical="true" />
+```
 
 To add extra head tags such as article metas, pass them as child content:
 

@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.AspNetCore.Components.Web;
@@ -75,6 +76,62 @@ public class SeoHeadTests
         html[start..end].Split('>').Length.ShouldBe(2, "only the twitter:image tag may sit between it and JSON-LD: " + html);
     }
 
+    [Fact]
+    public async Task DefaultOutput_ExactTagsInOrder()
+    {
+        var html = await RenderAsync(null, structuredData: false);
+
+        // Whitespace between tags is insignificant in <head> (and Razor trims it around @if blocks), so it is ignored.
+        string[] expected =
+        [
+            "<title>Post</title>",
+            "<meta name=\"description\" content=\"\" />",
+            "<link rel=\"canonical\" href=\"\" />",
+            "<meta name=\"robots\" content=\"index, follow, max-image-preview:large, max-snippet:-1\">",
+            "<meta property=\"og:type\" content=\"website\" />",
+            "<meta property=\"og:site_name\" content=\"\" />",
+            "<meta property=\"og:locale\" content=\"en_US\" />",
+            "<meta property=\"og:title\" content=\"Post\" />",
+            "<meta property=\"og:description\" content=\"\" />",
+            "<meta property=\"og:url\" content=\"\" />",
+            "<meta property=\"og:image\" content=\"\" />",
+            "<meta property=\"og:image:alt\" content=\"Post\" />",
+            "<meta name=\"twitter:card\" content=\"summary_large_image\">",
+            "<meta name=\"twitter:title\" content=\"Post\" />",
+            "<meta name=\"twitter:description\" content=\"\" />",
+            "<meta name=\"twitter:image\" content=\"\" />",
+        ];
+        Regex.Replace(html.Trim(), @">\s+<", "><").ShouldBe(string.Concat(expected));
+    }
+
+    [Fact]
+    public async Task OmitCanonical_OmitsCanonicalLinkAndOgUrl()
+    {
+        var html = await RenderAsync(Child, structuredData: true, omitCanonical: true);
+
+        html.ShouldNotContain("rel=\"canonical\"");
+        html.ShouldNotContain("og:url");
+        html.ShouldContain("name=\"description\"");
+        html.ShouldContain("name=\"robots\"");
+        html.ShouldContain("property=\"og:title\"");
+        html.ShouldContain("property=\"og:description\"");
+        html.ShouldContain("property=\"og:image\"");
+        html.ShouldContain("name=\"twitter:image\"");
+        html.ShouldContain(ChildMeta);
+        html.ShouldContain("application/ld");
+    }
+
+    [Fact]
+    public async Task OmitCanonicalFalse_MatchesDefaultOutput()
+    {
+        var explicitFalse = await RenderAsync(Child, structuredData: true, omitCanonical: false);
+        var byDefault = await RenderAsync(Child, structuredData: true);
+
+        explicitFalse.ShouldBe(byDefault);
+        explicitFalse.ShouldContain("rel=\"canonical\"");
+        explicitFalse.ShouldContain("property=\"og:url\"");
+    }
+
     private static int CountOf(string haystack, string needle)
     {
         var count = 0;
@@ -86,7 +143,8 @@ public class SeoHeadTests
         return count;
     }
 
-    private static async Task<string> RenderAsync(RenderFragment? child, bool structuredData, string? ogType = null)
+    private static async Task<string> RenderAsync(
+        RenderFragment? child, bool structuredData, string? ogType = null, bool? omitCanonical = null)
     {
         var services = new ServiceCollection();
         services.AddLogging();
@@ -113,8 +171,12 @@ public class SeoHeadTests
             {
                 b.AddComponentParameter(4, nameof(SeoHead.ChildContent), child);
             }
+            if (omitCanonical is not null)
+            {
+                b.AddComponentParameter(5, nameof(SeoHead.OmitCanonical), omitCanonical.Value);
+            }
             b.CloseComponent();
-            b.OpenComponent<HeadOutlet>(5);
+            b.OpenComponent<HeadOutlet>(6);
             b.CloseComponent();
         };
         return await renderer.Dispatcher.InvokeAsync(async () =>

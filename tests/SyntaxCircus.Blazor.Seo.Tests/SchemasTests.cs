@@ -74,4 +74,40 @@ public class SchemasTests
         json.ShouldContain("\"mainEntity\"");
         json.ShouldContain("\"acceptedAnswer\"");
     }
+
+    [Fact]
+    public void ItemListEntry_ComputedTypeDiscriminator_SerializesAsListItem()
+    {
+        var entry = new ItemListEntry(1, "First", "https://example.com/first");
+
+        var json = JsonSerializer.Serialize(entry, JsonOptions);
+
+        entry.Type.ShouldBe("ListItem");
+        json.ShouldContain("\"@type\":\"ListItem\"");
+    }
+
+    [Fact]
+    public void ItemListSchema_SerializesEntriesWithPositionNameAndUrl()
+    {
+        var schema = new ItemListSchema(
+        [
+            new ItemListEntry(1, "First", "https://example.com/first"),
+            new ItemListEntry(2, "Second", "https://example.com/second"),
+        ]);
+
+        using var doc = JsonDocument.Parse(JsonLdSerializer.Serialize(schema));
+
+        schema.Type.ShouldBe("ItemList");
+        doc.RootElement.GetProperty("@context").GetString().ShouldBe("https://schema.org");
+        doc.RootElement.GetProperty("@type").GetString().ShouldBe("ItemList");
+        var items = doc.RootElement.GetProperty("itemListElement");
+        items.GetArrayLength().ShouldBe(2);
+        items[0].GetProperty("@type").GetString().ShouldBe("ListItem");
+        items[0].GetProperty("position").GetInt32().ShouldBe(1);
+        items[0].GetProperty("name").GetString().ShouldBe("First");
+        items[0].GetProperty("url").GetString().ShouldBe("https://example.com/first");
+        items[1].GetProperty("position").GetInt32().ShouldBe(2);
+        items[1].GetProperty("name").GetString().ShouldBe("Second");
+        items[1].GetProperty("url").GetString().ShouldBe("https://example.com/second");
+    }
 }

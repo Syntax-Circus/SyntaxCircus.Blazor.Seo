@@ -3,7 +3,22 @@
 All notable changes to this project are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## Unreleased (0.1.9)
+## Unreleased (0.1.10)
+
+### Added
+
+- `SeoHead.OmitCanonical` (default `false`): omits `<link rel="canonical">` and `og:url`, for pages with no canonical address such as not-found or error pages. With the default, the same tags and attributes render in the same order (only insignificant whitespace before the canonical and `og:url` tags differs).
+- `ItemListSchema` and `ItemListEntry`: schema.org `ItemList` with `ListItem` entries (`position`, `name`, `url`).
+
+### Changed
+
+- `OrganizationSchema.Description` is now `string?` with a `null` default (was `string` defaulting to `""`). Positional and named callers keep compiling and the constructor's binary signature is unchanged. Nullable-aware code that reads `Description` as non-null now gets a nullable warning.
+
+### Fixed
+
+- `OrganizationSchema` no longer emits `"description":""` when no description is supplied. `null`, empty and whitespace-only values are stored as `null` and omitted from the JSON.
+
+## 0.1.9
 
 ### Fixed
 

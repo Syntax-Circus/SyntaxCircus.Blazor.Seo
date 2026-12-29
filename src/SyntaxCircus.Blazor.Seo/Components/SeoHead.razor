@@ -12,7 +12,7 @@
     }
     @if (NoIndex)
     {
-        <meta name="robots" content="noindex, nofollow" />
+        <meta name="robots" content="@(FollowLinks ? "noindex, follow" : "noindex, nofollow")" />
     }
     else
     {
@@ -61,6 +61,13 @@
     [Parameter] public IReadOnlyList<object>? StructuredData { get; set; }
     [Parameter] public string OgType { get; set; } = "website";
     [Parameter] public bool NoIndex { get; set; }
+
+    /// <summary>
+    /// With <see cref="NoIndex"/>, emits <c>noindex, follow</c> instead of <c>noindex, nofollow</c>: keep the page out of
+    /// search results but let crawlers follow its links (for example a thin tag listing). No effect without
+    /// <see cref="NoIndex"/>, since an indexable page is always followed. Default <c>false</c>.
+    /// </summary>
+    [Parameter] public bool FollowLinks { get; set; }
 
     /// <summary>
     /// Omits <c>&lt;link rel="canonical"&gt;</c> and <c>og:url</c>, for pages that have no canonical address

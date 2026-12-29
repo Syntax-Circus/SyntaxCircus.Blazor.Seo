@@ -3,7 +3,13 @@
 All notable changes to this project are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## Unreleased (0.1.10)
+## Unreleased (0.1.11)
+
+### Added
+
+- `SeoHead.FollowLinks` (default `false`): with `NoIndex`, emits `noindex, follow` instead of `noindex, nofollow`. No effect on indexable pages.
+
+## 0.1.10
 
 ### Added
 

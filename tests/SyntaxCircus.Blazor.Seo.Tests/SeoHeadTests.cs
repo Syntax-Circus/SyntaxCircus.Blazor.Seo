@@ -132,6 +132,18 @@ public class SeoHeadTests
         explicitFalse.ShouldContain("property=\"og:url\"");
     }
 
+    [Theory]
+    [InlineData(true, false, "noindex, nofollow")]
+    [InlineData(true, true, "noindex, follow")]
+    [InlineData(false, false, "index, follow, max-image-preview:large, max-snippet:-1")]
+    [InlineData(false, true, "index, follow, max-image-preview:large, max-snippet:-1")]
+    public async Task Robots_FollowsLinksOnANoIndexPageOnlyWhenAsked(bool noIndex, bool followLinks, string expected)
+    {
+        var html = await RenderAsync(null, structuredData: false, noIndex: noIndex, followLinks: followLinks);
+
+        html.ShouldContain($"<meta name=\"robots\" content=\"{expected}\"");
+    }
+
     private static int CountOf(string haystack, string needle)
     {
         var count = 0;
@@ -144,7 +156,8 @@ public class SeoHeadTests
     }
 
     private static async Task<string> RenderAsync(
-        RenderFragment? child, bool structuredData, string? ogType = null, bool? omitCanonical = null)
+        RenderFragment? child, bool structuredData, string? ogType = null, bool? omitCanonical = null,
+        bool noIndex = false, bool followLinks = false)
     {
         var services = new ServiceCollection();
         services.AddLogging();
@@ -175,8 +188,16 @@ public class SeoHeadTests
             {
                 b.AddComponentParameter(5, nameof(SeoHead.OmitCanonical), omitCanonical.Value);
             }
+            if (noIndex)
+            {
+                b.AddComponentParameter(6, nameof(SeoHead.NoIndex), true);
+            }
+            if (followLinks)
+            {
+                b.AddComponentParameter(7, nameof(SeoHead.FollowLinks), true);
+            }
             b.CloseComponent();
-            b.OpenComponent<HeadOutlet>(6);
+            b.OpenComponent<HeadOutlet>(8);
             b.CloseComponent();
         };
         return await renderer.Dispatcher.InvokeAsync(async () =>

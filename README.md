@@ -101,6 +101,12 @@ For pages with no canonical address, such as a not-found or error page, set `Omi
 <SeoHead Title="Page not found" NoIndex="true" OmitCanonical="true" />
 ```
 
+`NoIndex` alone also tells crawlers not to follow the page's links. For a page that should stay out of search results but still pass crawlers on, such as a tag listing with one post, add `FollowLinks`:
+
+```razor
+<SeoHead Title="Posts tagged Rust" NoIndex="true" FollowLinks="true" />
+```
+
 To add extra head tags such as article metas, pass them as child content:
 
 ```razor
